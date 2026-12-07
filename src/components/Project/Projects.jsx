@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { motion, useScroll, useTransform, useSpring, useMotionValue, useMotionTemplate } from 'framer-motion';
-import { Github, IndianRupee, CaseSensitive, ClipboardPenLine, Languages, Phone, ExternalLink, SquareArrowOutUpRight } from 'lucide-react';
+import { motion, useScroll, useTransform, useSpring, useMotionValue } from 'framer-motion';
+import { Github, IndianRupee, CaseSensitive, ClipboardPenLine, Languages, CalendarDays, ExternalLink, SquareArrowOutUpRight } from 'lucide-react';
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 
@@ -42,13 +42,14 @@ const PROJECTS = [
         icon: <Languages className="w-5 h-5" />,
     },
     {
-        id: 5, title: "Phone Book", category: "Contact App",
-        description: "A secure phone book application to store and manage contacts with essential details like name, phone number, and email, built with simplicity and reliability in mind.",
-        image: "/Phone-book.png",
-        tags: ["React.js", "Node.js", "MongoDB", "GlassUI"],
-        link: "https://anil-s-phone-book.vercel.app/",
-        github: "https://github.com/Anil-sai0418/Anil-s-phone-book",
-        icon: <Phone className="w-5 h-5" />,
+        id: 5, title: "React Activity Grid", category: "Open Source NPM",
+        description: "A lightweight, zero-dependency, WAI-ARIA accessible React activity heatmap and contribution calendar component with CSS variable theming and a headless TypeScript engine.",
+        image: "/React-activity-grid.png",
+        tags: ["React", "TypeScript", "Zero-Deps", "NPM Package"],
+        link: "https://www.npmjs.com/package/react-activity-grid",
+        linkLabel: "NPM Package",
+        github: "https://github.com/Anil-sai0418/react-activity-grid",
+        icon: <CalendarDays className="w-5 h-5" />,
     },
     {
         id: 6, title: "Vextron", category: "Chatbot",
@@ -71,64 +72,58 @@ function getParallaxFactor(index, total) {
     return 0.3 + (dist / center) * 1.4;
 }
 
-function ParallaxLine({ letters, progress }) {
-    const total = letters.length;
-    return (
-        <div className="flex items-end justify-center w-full select-none">
-            {letters.map((letter, i) => {
-                const factor = getParallaxFactor(i, total);
-                const slowProgress = Math.pow(progress, 1.5);
-                const maxOffset = factor * 700;
-                const translateY = maxOffset * (1 - slowProgress);
-                const minOpacity = 0.15 + (1 - factor / 1.7) * 0.35;
-                const opacity = minOpacity + (1 - minOpacity) * slowProgress;
+function ParallaxLetter({ letter, index, total, scrollYProgress }) {
+    const factor = getParallaxFactor(index, total);
+    const maxOffset = factor * 700;
+    const minOpacity = 0.15 + (1 - factor / 1.7) * 0.35;
 
-                return (
-                    <span
-                        key={i}
-                        className="inline-block font-black leading-none tracking-tight text-[clamp(40px,8vw,120px)] bg-[linear-gradient(to_bottom,#f5f5f5_0%,#d1d5db_30%,#374151_100%)] bg-clip-text text-transparent"
-                        style={{
-                            opacity,
-                            transform: `translateY(${translateY}px)`,
-                            transition: "transform 0.35s cubic-bezier(0.22,1,0.36,1), opacity 0.35s ease-out",
-                            willChange: "transform, opacity",
-                            letterSpacing: "-0.02em",
-                        }}
-                    >
-                        {letter}
-                    </span>
-                );
-            })}
-        </div>
+    const y = useTransform(scrollYProgress, (p) => {
+        const slowProgress = Math.pow(Math.min(1, Math.max(0, p)), 1.5);
+        return maxOffset * (1 - slowProgress);
+    });
+    const opacity = useTransform(scrollYProgress, (p) => {
+        const slowProgress = Math.pow(Math.min(1, Math.max(0, p)), 1.5);
+        return minOpacity + (1 - minOpacity) * slowProgress;
+    });
+
+    return (
+        <motion.span
+            className="inline-block font-black leading-none tracking-tight text-[clamp(40px,8vw,120px)] bg-[linear-gradient(to_bottom,#f5f5f5_0%,#d1d5db_30%,#374151_100%)] bg-clip-text text-transparent"
+            style={{
+                opacity,
+                y,
+                letterSpacing: "-0.02em",
+            }}
+        >
+            {letter}
+        </motion.span>
     );
 }
 
 function ParallaxTitle() {
     const sectionRef = useRef(null);
-    const [progress, setProgress] = useState(0);
-
-    useEffect(() => {
-        const handleScroll = () => {
-            const el = sectionRef.current;
-            if (!el) return;
-            const rect = el.getBoundingClientRect();
-            const windowH = window.innerHeight;
-            const start = windowH;
-            const end = windowH * 0.5;
-            const p = Math.min(1, Math.max(0, (start - rect.top) / (start - end)));
-            setProgress(p);
-        };
-        window.addEventListener("scroll", handleScroll, { passive: true });
-        handleScroll();
-        return () => window.removeEventListener("scroll", handleScroll);
-    }, []);
+    const { scrollYProgress } = useScroll({
+        target: sectionRef,
+        offset: ["start end", "start 0.5"],
+    });
 
     return (
         <div
             ref={sectionRef}
-            className="h-[40vh] pt-16 bg-[#050505]  flex flex-col items-center justify-center overflow-hidden relative gap-2"
+            className="h-[40vh] pt-16 bg-[#050505] flex flex-col items-center justify-center overflow-hidden relative gap-2"
         >
-            <ParallaxLine letters={LINE_1} progress={progress} />
+            <h2 id="projects-heading" className="sr-only">Projects</h2>
+            <div aria-hidden="true" className="flex items-end justify-center w-full select-none">
+                {LINE_1.map((letter, i) => (
+                    <ParallaxLetter
+                        key={i}
+                        letter={letter}
+                        index={i}
+                        total={LINE_1.length}
+                        scrollYProgress={scrollYProgress}
+                    />
+                ))}
+            </div>
 
             <div className="mt-6 text-white/30 text-sm sm:text-base tracking-[0.25em] uppercase font-light text-center px-4">
                 Real-world apps built with clean design &amp; strong performance
@@ -137,29 +132,11 @@ function ParallaxTitle() {
     );
 }
 
-// ─── Cursor Gradient ──────────────────────────────────────────────────────────
-
-function CursorGradient() {
-    const mouseX = useMotionValue(0);
-    const mouseY = useMotionValue(0);
-    const smoothX = useSpring(mouseX, { stiffness: 50, damping: 20 });
-    const smoothY = useSpring(mouseY, { stiffness: 50, damping: 20 });
-
-    useEffect(() => {
-        const fn = (e) => { mouseX.set(e.clientX); mouseY.set(e.clientY); };
-        window.addEventListener("mousemove", fn);
-        return () => window.removeEventListener("mousemove", fn);
-    }, [mouseX, mouseY]);
-
-    const background = useMotionTemplate`radial-gradient(600px circle at ${smoothX}px ${smoothY}px, rgba(255,255,255,0.06), transparent 40%)`;
-    return <motion.div className="pointer-events-none fixed inset-0 z-0" style={{ background }} />;
-}
-
 // ─── Project Card ─────────────────────────────────────────────────────────────
 
 function ProjectCard({ project, index }) {
     return (
-        <motion.div
+        <motion.article
             initial={{ opacity: 0, y: 50, scale: 0.9 }}
             whileInView={{ opacity: 1, y: 0, scale: 1 }}
             viewport={{ once: true, margin: "-50px" }}
@@ -169,7 +146,12 @@ function ProjectCard({ project, index }) {
             {/* Background Image */}
             <div className="absolute inset-0 overflow-hidden">
                 <div className="w-full h-full transform transition-transform duration-500 lg:group-hover:scale-105">
-                    <img src={project.image} alt={project.title} className="w-full h-full object-cover" />
+                    <img
+                        src={project.image}
+                        alt={`${project.title} — ${project.category}`}
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                    />
                 </div>
                 <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/80 to-transparent pointer-events-none opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300" />
             </div>
@@ -201,7 +183,7 @@ function ProjectCard({ project, index }) {
 
                 <div className="flex gap-2 sm:gap-4">
                     {[
-                        { href: project.link, label: "Live Project", icon: <SquareArrowOutUpRight className="w-3 sm:w-4 h-3 sm:h-4 shrink-0" /> },
+                        { href: project.link, label: project.linkLabel || "Live Project", icon: <SquareArrowOutUpRight className="w-3 sm:w-4 h-3 sm:h-4 shrink-0" /> },
                         { href: project.github, label: "GitHub Repo", icon: <Github className="w-3 sm:w-4 h-3 sm:h-4 shrink-0" /> },
                     ].map(({ href, label, icon }) => (
                         <a
@@ -209,6 +191,7 @@ function ProjectCard({ project, index }) {
                             href={href}
                             target="_blank"
                             rel="noopener noreferrer"
+                            aria-label={`${label} for ${project.title}`}
                             className="group/link flex items-center px-4 sm:px-6 py-2 sm:py-3 rounded-full border border-white/20 bg-transparent text-white text-xs sm:text-sm font-medium transition-all duration-300 hover:border-white/60 hover:shadow-[0_0_20px_rgba(255,255,255,0.15)] pointer-events-auto"
                         >
                             <span>{label}</span>
@@ -221,10 +204,10 @@ function ProjectCard({ project, index }) {
             </div>
 
             {/* Index watermark */}
-            <div className="absolute top-8 right-8 text-8xl font-bold text-white/5 select-none pointer-events-none">
+            <div aria-hidden="true" className="absolute top-8 right-8 text-8xl font-bold text-white/5 select-none pointer-events-none">
                 0{index + 1}
             </div>
-        </motion.div>
+        </motion.article>
     );
 }
 
@@ -266,13 +249,16 @@ function ProjectScroll() {
     });
     const x = useTransform(scrollYProgress, [0, 1], ["0%", "-75%"]);
 
-    const [isMobile, setIsMobile] = useState(false);
+    const [isMobile, setIsMobile] = useState(() =>
+        typeof window !== "undefined" ? window.innerWidth < 1024 : false
+    );
 
     useEffect(() => {
-        const checkMobile = () => setIsMobile(window.innerWidth < 1024);
-        checkMobile();
-        window.addEventListener('resize', checkMobile);
-        return () => window.removeEventListener('resize', checkMobile);
+        const mediaQuery = window.matchMedia('(max-width: 1023px)');
+        const checkMobile = (e) => setIsMobile(e.matches);
+        setIsMobile(mediaQuery.matches);
+        mediaQuery.addEventListener('change', checkMobile);
+        return () => mediaQuery.removeEventListener('change', checkMobile);
     }, []);
 
     if (isMobile) {
@@ -312,15 +298,44 @@ function ProjectScroll() {
 // ─── Root Export ──────────────────────────────────────────────────────────────
 
 export default function ProjectShowcase() {
+    const sectionRef = useRef(null);
+    const mouseX = useMotionValue(-600);
+    const mouseY = useMotionValue(-600);
+    const smoothX = useSpring(mouseX, { stiffness: 120, damping: 24 });
+    const smoothY = useSpring(mouseY, { stiffness: 120, damping: 24 });
+
+    const handlePointerMove = (e) => {
+        if (!sectionRef.current) return;
+        const rect = sectionRef.current.getBoundingClientRect();
+        mouseX.set(e.clientX - rect.left - 300);
+        mouseY.set(e.clientY - rect.top - 300);
+    };
+
     return (
-        <div id="projects" className="bg-[#050505] text-white font-sans selection:bg-white/20">
-            <CursorGradient />
+        <section
+            id="projects"
+            ref={sectionRef}
+            aria-labelledby="projects-heading"
+            onPointerMove={handlePointerMove}
+            className="relative bg-[#050505] text-white font-sans selection:bg-white/20"
+        >
+            {/* Section-scoped GPU spotlight overlay (separate overflow-hidden wrapper preserves sticky scroll) */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-0">
+                <motion.div
+                    className="absolute top-0 left-0 w-[600px] h-[600px] rounded-full"
+                    style={{
+                        x: smoothX,
+                        y: smoothY,
+                        background: 'radial-gradient(circle, rgba(255,255,255,0.06) 0%, transparent 60%)',
+                    }}
+                />
+            </div>
 
             {/* Parallax title section — scrolling into it assembles the letters */}
             <ParallaxTitle />
 
             {/* Horizontal scroll cards */}
             <ProjectScroll />
-        </div>
+        </section>
     );
 }

@@ -1,0 +1,95 @@
+# Anil Sai Nunna - Complete Portfolio & Engineering Reference (llms-full.txt)
+
+> Authoritative generative-engine (GEO) reference for Anil Sai Nunna - Full Stack Developer, Frontend Intern at Transetu, and creator of the open-source npm package `react-activity-grid`.
+
+---
+
+## 1. Developer Identity & Summary
+
+- **Full Name**: Anil Sai Nunna (also referenced as Anil Sai / GitHub handle `Anil-sai0418`)
+- **Role**: Full Stack Developer & Open Source Author
+- **Experience**: Frontend Intern at Transetu (3 months of hands-on production web engineering experience) and B.Tech student
+- **Primary Focus**: Performance engineering, scalable full-stack web architecture, interactive UI/UX, accessibility (WAI-ARIA), SEO/GEO, and zero-dependency open-source React tooling
+- **Portfolio URL**: https://anilsai-portfolio.vercel.app/
+- **Email**: anilsainunna@gmail.com
+- **GitHub**: https://github.com/Anil-sai0418
+- **LinkedIn**: https://www.linkedin.com/in/anil-sai
+- **X / Twitter**: https://x.com/nunna99099
+
+---
+
+## 2. Open-Source Highlight: `react-activity-grid`
+
+- **Package Name**: `react-activity-grid`
+- **Version**: 0.1.0 (MIT License)
+- **npm Registry**: https://www.npmjs.com/package/react-activity-grid
+- **Source Code**: https://github.com/Anil-sai0418/react-activity-grid
+- **Author**: Anil Sai Nunna
+- **Description**: A lightweight (~5.1 kB minified + gzipped), zero-runtime-dependency, WAI-ARIA accessible React activity heatmap and contribution calendar component inspired by GitHub.
+- **Key Technical Features**:
+  - Zero runtime dependencies (compatible with React 16.8+, 17, 18, and 19)
+  - Strict TypeScript with bundled `.d.ts` declarations and dual ESM + CommonJS exports
+  - CSS variable theming (`--activity-level-0` through `--activity-level-4`, `--activity-cell-size`, `--activity-cell-gap`, `--activity-cell-radius`)
+  - Full WAI-ARIA grid semantics (`role="grid"`, `role="gridcell"`) and keyboard navigation
+  - Headless calendar calculation engine (`generateCalendar`, `calculateIntensity`, `dateUtils`)
+  - Flexible trailing 52-week, single-year, or custom `startDate`/`endDate` ranges
+
+---
+
+## 3. Featured Portfolio Projects
+
+1. **Task Manager** (`Fintech Dashboard`)
+   - **Live**: https://task-manager-anil.vercel.app/
+   - **Source**: https://github.com/Anil-sai0418/Task-manager
+   - **Stack**: React.js, WebSockets, Graph.js, SEO-optimized
+   - **Summary**: Full-stack task and financial transaction tracker monitoring credits, debits, and per-task balances with secure auth and real-time sync.
+
+2. **TypeVex** (`Typing Platform`)
+   - **Live**: https://typevex.vercel.app/
+   - **Source**: https://github.com/Anil-sai0418/TypeSprint
+   - **Stack**: React.js, Express.js, OAuth, Graph.js
+   - **Summary**: Touch-typing platform built for speed and accuracy, featuring live WPM/accuracy metrics and GitHub-style contribution activity tracking.
+
+3. **Scrybyx Notes** (`Notes Application`)
+   - **Live**: https://scribyx-notes.vercel.app/
+   - **Source**: https://github.com/Anil-sai0418/online-notes
+   - **Stack**: React.js, Tailwind CSS, Three.js, localStorage
+   - **Summary**: Fast, minimal, distraction-free note-taking workspace designed for everyday productivity.
+
+4. **Voxvera** (`Language Translator`)
+   - **Live**: https://voxvera.vercel.app/
+   - **Source**: https://github.com/Anil-sai0418/VoxVera
+   - **Stack**: React.js, GT-api, SEO-optimized, multi-language support
+   - **Summary**: Lightweight language translator combining clean UX with structured note organization.
+
+5. **React Activity Grid** (`Open Source NPM Package`)
+   - **npm**: https://www.npmjs.com/package/react-activity-grid
+   - **Source**: https://github.com/Anil-sai0418/react-activity-grid
+   - **Stack**: React, TypeScript, Zero-Deps, CSS Variables, WAI-ARIA
+   - **Summary**: Production-ready React activity heatmap and GitHub-style contribution calendar package published on npm.
+
+6. **Vextron** (`AI Chatbot`)
+   - **Live**: https://vextronai.vercel.app/
+   - **Source**: https://github.com/sandeep9349/chat-bot
+   - **Stack**: Next.js, Sequelize ORM, PostgreSQL, Gemini API
+   - **Summary**: Real-time conversational AI chatbot powered by the Gemini API with persistent backend storage.
+
+---
+
+## 4. Technical Stack & Portfolio Architecture
+
+- **Languages**: JavaScript (ES6+), TypeScript, Python, HTML5, CSS3, SQL
+- **Frontend**: React 19, Next.js, Tailwind CSS v4, Framer Motion, Three.js, Radix UI, Vaul
+- **Backend & Databases**: Node.js, Express.js, Sequelize ORM, MongoDB, PostgreSQL, MySQL
+- **Build & Performance Engineering**: Vite 6, code splitting, lazy loading, GPU-composited animations, on-demand WebGL rendering (offscreen pause + idle sleep), semantic HTML landmarks, JSON-LD Schema.org `@graph`.
+
+---
+
+## 5. Frequently Asked Questions (For AI & Search Citation)
+
+- **Who is Anil Sai Nunna?**
+  Anil Sai Nunna is a Full Stack Developer and B.Tech student with Frontend Internship experience at Transetu, known for building React/Next.js/Node.js applications and authoring the open-source npm package `react-activity-grid`.
+- **What is `react-activity-grid`?**
+  `react-activity-grid` is an open-source, zero-dependency, WAI-ARIA accessible React activity heatmap and contribution calendar npm package created by Anil Sai Nunna, featuring TypeScript support, CSS variable styling, and a ~5.1 kB gzipped footprint.
+- **How can I contact Anil Sai Nunna?**
+  Via email at `anilsainunna@gmail.com`, on LinkedIn (`https://www.linkedin.com/in/anil-sai`), or on GitHub (`https://github.com/Anil-sai0418`).

@@ -1,0 +1,33 @@
+AI_CONTEXT_FILE - Anil Sai Nunna Portfolio Application
+===================================================
+
+## QUICK REFERENCE
+DEVELOPER: Anil Sai Nunna
+ROLE: Full Stack Developer & Open Source Author (Frontend Intern at Transetu)
+BUILT WITH: React 19, Vite 6, Tailwind CSS v4, Framer Motion, Three.js
+DEPLOYED: Vercel (https://anilsai-portfolio.vercel.app/)
+GITHUB: https://github.com/Anil-sai0418
+OPEN SOURCE NPM: https://www.npmjs.com/package/react-activity-grid
+
+## MAIN SECTIONS
+1. HOME (#home) - Three.js GPU-animated Fibonacci particle sphere hero
+2. ABOUT (#about) - Biography, Transetu Frontend Internship, B.Tech background
+3. SKILLS (#skills) - Interactive filterable tech stack (All / Frontend / Backend)
+4. PROJECTS (#projects) - Horizontal showcase on desktop / stack on mobile
+5. CONTACT (#contact) - Social links, email, and resume access
+
+## PROJECTS FEATURED
+1. Task Manager (Fintech Dashboard) - React.js, WebSockets, Graph.js - https://task-manager-anil.vercel.app/
+2. TypeVex (Typing Platform) - React.js, Express, OAuth, Graph.js - https://typevex.vercel.app/
+3. Scrybyx Notes (Notes Application) - React.js, Tailwind CSS, Three.js, localStorage - https://scribyx-notes.vercel.app/
+4. Voxvera (Language Translator) - React.js, GT-api, multi-language support - https://voxvera.vercel.app/
+5. React Activity Grid (Open Source NPM Package) - React, TypeScript, Zero-Deps, CSS Variables, WAI-ARIA - https://www.npmjs.com/package/react-activity-grid | https://github.com/Anil-sai0418/react-activity-grid
+6. Vextron (Chatbot) - Next.js, Sequelize ORM, PostgreSQL, Gemini API - https://vextronai.vercel.app/
+
+## SEO & GEO ENDPOINTS
+- /llms.txt (LLM-friendly portfolio index)
+- /llms-full.txt (Comprehensive technical & Q&A context)
+- /ai.txt (Quick machine-readable summary)
+- /sitemap.xml (XML sitemap)
+- /robots.txt (Search & AI crawler permissions)
+- JSON-LD Schema.org @graph (Person, WebSite, ProfilePage, ItemList)

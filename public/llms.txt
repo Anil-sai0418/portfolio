@@ -1,0 +1,35 @@
+# Anil Sai Nunna - Full Stack Developer Portfolio
+
+> Official portfolio of Anil Sai Nunna, a Full Stack Developer and B.Tech student with Frontend Intern experience at Transetu, specializing in React, Next.js, TypeScript, Node.js, MongoDB, PostgreSQL, and open-source developer tools such as `react-activity-grid`.
+
+## Core Portfolio Sections
+
+- [Home & Hero](https://anilsai-portfolio.vercel.app/#home): Interactive 3D Fibonacci particle sphere overview and engineering philosophy focused on performance, scalability, and user experience.
+- [About Me](https://anilsai-portfolio.vercel.app/#about): Background on Anil Sai Nunna, including Frontend Internship experience at Transetu and B.Tech academic focus.
+- [Technical Skills](https://anilsai-portfolio.vercel.app/#skills): Interactive filterable stack covering Frontend (HTML, CSS, Tailwind CSS, JavaScript, TypeScript, React, Next.js) and Backend (Node.js, Express.js, MongoDB, Python, MySQL).
+- [Projects & Open Source](https://anilsai-portfolio.vercel.app/#projects): Featured production web applications and open-source npm packages.
+- [Contact & Resume](https://anilsai-portfolio.vercel.app/#contact): Direct links to email, GitHub, LinkedIn, X/Twitter, Instagram, and Resume.
+
+## Open Source & Featured Projects
+
+- [React Activity Grid (npm)](https://www.npmjs.com/package/react-activity-grid): Open-source, zero-dependency, WAI-ARIA accessible React activity heatmap and contribution calendar component (~5.1 kB gzipped) with CSS variable theming (`--activity-level-0` to `--activity-level-4`) and a headless TypeScript engine. ([GitHub Repository](https://github.com/Anil-sai0418/react-activity-grid))
+- [Task Manager](https://task-manager-anil.vercel.app/): Full-stack fintech dashboard tracking credits, debits, and per-task balances with authentication, WebSockets, and Chart/Graph visualizations. ([GitHub](https://github.com/Anil-sai0418/Task-manager))
+- [TypeVex](https://typevex.vercel.app/): Touch-typing speed and accuracy platform featuring real-time metrics, contribution-style activity visualization, Express backend, and OAuth. ([GitHub](https://github.com/Anil-sai0418/TypeSprint))
+- [Scrybyx Notes](https://scribyx-notes.vercel.app/): Minimalist note-taking workspace built with React, Tailwind CSS, Three.js, and localStorage persistence. ([GitHub](https://github.com/Anil-sai0418/online-notes))
+- [Voxvera](https://voxvera.vercel.app/): Lightweight, SEO-optimized multi-language translator with structured note organization. ([GitHub](https://github.com/Anil-sai0418/VoxVera))
+- [Vextron](https://vextronai.vercel.app/): Conversational AI chatbot powered by Gemini API, built with Next.js, Sequelize ORM, and PostgreSQL. ([GitHub](https://github.com/sandeep9349/chat-bot))
+
+## Machine-Readable Context & Documentation
+
+- [Extended LLM Context](https://anilsai-portfolio.vercel.app/llms-full.txt): Detailed technical breakdown, project specs, skills matrix, and structured Q&A for AI assistants and generative search engines.
+- [AI Context Summary](https://anilsai-portfolio.vercel.app/ai.txt): Quick structured metadata reference for crawlers.
+- [Sitemap](https://anilsai-portfolio.vercel.app/sitemap.xml): XML sitemap of public portfolio routes and AI context endpoints.
+
+## Authoritative Links
+
+- Website: https://anilsai-portfolio.vercel.app/
+- GitHub: https://github.com/Anil-sai0418
+- npm (`react-activity-grid`): https://www.npmjs.com/package/react-activity-grid
+- LinkedIn: https://www.linkedin.com/in/anil-sai
+- X (Twitter): https://x.com/nunna99099
+- Email: anilsainunna@gmail.com
