@@ -1,16 +1,14 @@
-"use client";;
+"use client";
 import { cn } from "@/lib/utils";
 import { IconMenu2, IconX } from "@tabler/icons-react";
 import {
-  // eslint-disable-next-line no-unused-vars
   motion,
   AnimatePresence,
   useScroll,
   useMotionValueEvent,
-} from "motion/react";
+} from "framer-motion";
 
 import React, { useState } from "react";
-
 
 export const Navbar = ({
   children,
@@ -20,22 +18,18 @@ export const Navbar = ({
   const [visible, setVisible] = useState(false);
 
   useMotionValueEvent(scrollY, "change", (latest) => {
-    if (latest > 100) {
-      setVisible(true);
-    } else {
-      setVisible(false);
-    }
+    const isVisible = latest > 100;
+    setVisible((prev) => (prev === isVisible ? prev : isVisible));
   });
 
   return (
-    <motion.div
-      // IMPORTANT: Change this to class of `fixed` if you want the navbar to be fixed
+    <motion.header
       className={cn("sticky top-5 inset-x-0 z-40 w-full bg-transparent", className)}>
       {React.Children.map(children, (child) =>
         React.isValidElement(child)
           ? React.cloneElement(child, { visible })
           : child)}
-    </motion.div>
+    </motion.header>
   );
 };
 
@@ -45,7 +39,8 @@ export const NavBody = ({
   visible
 }) => {
   return (
-    <motion.div
+    <motion.nav
+      aria-label="Primary navigation"
       animate={{
         backdropFilter: visible ? "blur(10px)" : "none",
         boxShadow: visible
@@ -68,7 +63,7 @@ export const NavBody = ({
         className
       )}>
       {children}
-    </motion.div>
+    </motion.nav>
   );
 };
 
@@ -111,7 +106,8 @@ export const MobileNav = ({
   visible
 }) => {
   return (
-    <motion.div
+    <motion.nav
+      aria-label="Mobile navigation"
       animate={{
         backdropFilter: visible ? "blur(10px)" : "none",
         boxShadow: visible
@@ -134,7 +130,7 @@ export const MobileNav = ({
         className
       )}>
       {children}
-    </motion.div>
+    </motion.nav>
   );
 };
 
@@ -144,7 +140,7 @@ export const MobileNavHeader = ({
 }) => {
   return (
     <div
-      className={cn("flex w-full flex-row   items-center justify-between", className)}>
+      className={cn("flex w-full flex-row items-center justify-between", className)}>
       {children}
     </div>
   );
@@ -154,7 +150,6 @@ export const MobileNavMenu = ({
   children,
   className,
   isOpen,
-
 }) => {
   return (
     <AnimatePresence>
@@ -182,11 +177,13 @@ export const MobileNavToggle = ({
     <IconX
       className="text-white hover:text-white transition duration-300 dark:text-white"
       onClick={onClick}
+      aria-label="Close menu"
     />
   ) : (
     <IconMenu2
       className="text-white hover:text-white transition duration-300 dark:text-white"
       onClick={onClick}
+      aria-label="Open menu"
     />
   );
 };
@@ -195,20 +192,21 @@ export const NavbarLogo = () => {
   return (
     <a
       href="#home"
+      aria-label="Anil Sai Nunna — Back to top"
       className="relative z-20 ml-4 mr-4 flex items-center space-x-2 px-2 py-1 text-lg font-normal text-black">
       <div className="relative flex flex-col items-start leading-none">
-        <h1
-          className="text-2xl md:text-3xl text-white"
+        <span
+          className="text-2xl md:text-3xl text-white block"
           style={{ fontFamily: '"Mrs Saint Delafield", cursive' }}
         >
           Anil
-        </h1>
-        <div
-          className="text-[8px] md:text-[9px] font-light tracking-[0.6em] text-white uppercase -mt-1 ml-1"
+        </span>
+        <span
+          className="text-[8px] md:text-[9px] font-light tracking-[0.6em] text-white uppercase -mt-1 ml-1 block"
           style={{ fontFamily: "system-ui, sans-serif" }}
         >
           SAI
-        </div>
+        </span>
       </div>
     </a>
   );

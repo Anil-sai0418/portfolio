@@ -9,29 +9,41 @@ const isMobile =
     ));
 
 function SplashCursor({
-  SIM_RESOLUTION = isMobile ? 64 : 128,
-  DYE_RESOLUTION = isMobile ? 512 : 1024, // Reduced from 1440 to 1024 for better performance on desktop
+  SIM_RESOLUTION = isMobile ? 48 : 96,
+  DYE_RESOLUTION = isMobile ? 256 : 512,
   CAPTURE_RESOLUTION = 512,
   DENSITY_DISSIPATION = 2.5,
   VELOCITY_DISSIPATION = 2,
   PRESSURE = 0.1,
-  PRESSURE_ITERATIONS = isMobile ? 10 : 15, // Reduced from 20 to 15 for better performance on desktop
+  PRESSURE_ITERATIONS = isMobile ? 8 : 10,
   CURL = 2.2,
   SPLAT_RADIUS = 0.012,
   SPLAT_FORCE = isMobile ? 2000 : 4500,
   SHADING = isMobile ? false : true,
   COLOR_UPDATE_SPEED = isMobile ? 3 : 5,
-  BACK_COLOR = { r: 0.0, g: 0.0, b: 0.0 }, // Black background
-  TRANSPARENT = true, // Enable transparency
+  BACK_COLOR = { r: 0.0, g: 0.0, b: 0.0 },
+  TRANSPARENT = true,
 }) {
   const canvasRef = useRef(null);
-  const lastInteractionTime = useRef(Date.now());
+  const lastInteractionTime = useRef(0);
   const isOverButton = useRef(false);
-  const isFaded = useRef(true); // Start as faded to avoid initial computations
+  const isFaded = useRef(true);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    let isMounted = true;
+    let animationFrameId = null;
+    let isAnimating = false;
+    let lastFrameRenderTime = 0;
+    const minFrameInterval = 1000 / 60; // Cap at 60fps on 120Hz displays
+
+    const createdTextures = [];
+    const createdFramebuffers = [];
+    const createdBuffers = [];
+    const createdShaders = [];
+    const createdPrograms = [];
 
     function pointerPrototype() {
       this.id = -1;
@@ -43,10 +55,10 @@ function SplashCursor({
       this.deltaY = 0;
       this.down = false;
       this.moved = false;
-      this.color = [0, 0, 0];
+      this.color = [0.25, 0.25, 0.25];
     }
 
-    let config = {
+    const config = {
       SIM_RESOLUTION,
       DYE_RESOLUTION,
       CAPTURE_RESOLUTION,
@@ -64,60 +76,65 @@ function SplashCursor({
       TRANSPARENT,
     };
 
-    let pointers = [new pointerPrototype()];
+    const pointers = [new pointerPrototype()];
     let isInteracting = false;
 
     const { gl, ext } = getWebGLContext(canvas);
+    if (!gl) return;
+
     if (!ext.supportLinearFiltering) {
       config.DYE_RESOLUTION = 256;
       config.SHADING = false;
     }
 
-    function getWebGLContext(canvas) {
+    function getWebGLContext(targetCanvas) {
       const params = {
-        alpha: true, // Always enable alpha for transparency
+        alpha: true,
         depth: false,
         stencil: false,
         antialias: false,
         preserveDrawingBuffer: false,
+        powerPreference: 'default',
       };
-      let gl = canvas.getContext('webgl2', params);
-      const isWebGL2 = !!gl;
-      if (!isWebGL2)
-        gl =
-          canvas.getContext('webgl', params) ||
-          canvas.getContext('experimental-webgl', params);
+      let context = targetCanvas.getContext('webgl2', params);
+      const isWebGL2 = !!context;
+      if (!isWebGL2) {
+        context =
+          targetCanvas.getContext('webgl', params) ||
+          targetCanvas.getContext('experimental-webgl', params);
+      }
+      if (!context) return { gl: null, ext: {} };
+
       let halfFloat;
       let supportLinearFiltering;
       if (isWebGL2) {
-        gl.getExtension('EXT_color_buffer_float');
-        supportLinearFiltering = gl.getExtension('OES_texture_float_linear');
+        context.getExtension('EXT_color_buffer_float');
+        supportLinearFiltering = context.getExtension('OES_texture_float_linear');
       } else {
-        halfFloat = gl.getExtension('OES_texture_half_float');
-        supportLinearFiltering = gl.getExtension(
-          'OES_texture_half_float_linear'
-        );
+        halfFloat = context.getExtension('OES_texture_half_float');
+        supportLinearFiltering = context.getExtension('OES_texture_half_float_linear');
       }
-      gl.clearColor(0.0, 0.0, 0.0, 0.0); // Fully transparent background
+      context.clearColor(0.0, 0.0, 0.0, 0.0);
       const halfFloatTexType = isWebGL2
-        ? gl.HALF_FLOAT
+        ? context.HALF_FLOAT
         : halfFloat && halfFloat.HALF_FLOAT_OES;
+
       let formatRGBA;
       let formatRG;
       let formatR;
 
       if (isWebGL2) {
-        formatRGBA = getSupportedFormat(gl, gl.RGBA16F, gl.RGBA, halfFloatTexType);
-        formatRG = getSupportedFormat(gl, gl.RG16F, gl.RG, halfFloatTexType);
-        formatR = getSupportedFormat(gl, gl.R16F, gl.RED, halfFloatTexType);
+        formatRGBA = getSupportedFormat(context, context.RGBA16F, context.RGBA, halfFloatTexType);
+        formatRG = getSupportedFormat(context, context.RG16F, context.RG, halfFloatTexType);
+        formatR = getSupportedFormat(context, context.R16F, context.RED, halfFloatTexType);
       } else {
-        formatRGBA = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
-        formatRG = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
-        formatR = getSupportedFormat(gl, gl.RGBA, gl.RGBA, halfFloatTexType);
+        formatRGBA = getSupportedFormat(context, context.RGBA, context.RGBA, halfFloatTexType);
+        formatRG = getSupportedFormat(context, context.RGBA, context.RGBA, halfFloatTexType);
+        formatR = getSupportedFormat(context, context.RGBA, context.RGBA, halfFloatTexType);
       }
 
       return {
-        gl,
+        gl: context,
         ext: {
           formatRGBA,
           formatRG,
@@ -128,32 +145,29 @@ function SplashCursor({
       };
     }
 
-    function getSupportedFormat(gl, internalFormat, format, type) {
-      if (!supportRenderTextureFormat(gl, internalFormat, format, type)) {
+    function getSupportedFormat(context, internalFormat, format, type) {
+      if (!supportRenderTextureFormat(context, internalFormat, format, type)) {
         switch (internalFormat) {
-          case gl.R16F:
-            return getSupportedFormat(gl, gl.RG16F, gl.RG, type);
-          case gl.RG16F:
-            return getSupportedFormat(gl, gl.RGBA16F, gl.RGBA, type);
+          case context.R16F:
+            return getSupportedFormat(context, context.RG16F, context.RG, type);
+          case context.RG16F:
+            return getSupportedFormat(context, context.RGBA16F, context.RGBA, type);
           default:
             return null;
         }
       }
-      return {
-        internalFormat,
-        format,
-      };
+      return { internalFormat, format };
     }
 
-    function supportRenderTextureFormat(gl, internalFormat, format, type) {
-      const texture = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texImage2D(
-        gl.TEXTURE_2D,
+    function supportRenderTextureFormat(context, internalFormat, format, type) {
+      const texture = context.createTexture();
+      context.bindTexture(context.TEXTURE_2D, texture);
+      context.texParameteri(context.TEXTURE_2D, context.TEXTURE_MIN_FILTER, context.NEAREST);
+      context.texParameteri(context.TEXTURE_2D, context.TEXTURE_MAG_FILTER, context.NEAREST);
+      context.texParameteri(context.TEXTURE_2D, context.TEXTURE_WRAP_S, context.CLAMP_TO_EDGE);
+      context.texParameteri(context.TEXTURE_2D, context.TEXTURE_WRAP_T, context.CLAMP_TO_EDGE);
+      context.texImage2D(
+        context.TEXTURE_2D,
         0,
         internalFormat,
         4,
@@ -163,17 +177,20 @@ function SplashCursor({
         type,
         null
       );
-      const fbo = gl.createFramebuffer();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-      gl.framebufferTexture2D(
-        gl.FRAMEBUFFER,
-        gl.COLOR_ATTACHMENT0,
-        gl.TEXTURE_2D,
+      const fbo = context.createFramebuffer();
+      context.bindFramebuffer(context.FRAMEBUFFER, fbo);
+      context.framebufferTexture2D(
+        context.FRAMEBUFFER,
+        context.COLOR_ATTACHMENT0,
+        context.TEXTURE_2D,
         texture,
         0
       );
-      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
-      return status === gl.FRAMEBUFFER_COMPLETE;
+      const status = context.checkFramebufferStatus(context.FRAMEBUFFER);
+      context.bindFramebuffer(context.FRAMEBUFFER, null);
+      context.deleteFramebuffer(fbo);
+      context.deleteTexture(texture);
+      return status === context.FRAMEBUFFER_COMPLETE;
     }
 
     class Material {
@@ -189,7 +206,7 @@ function SplashCursor({
         for (let i = 0; i < keywords.length; i++) hash += hashCode(keywords[i]);
         let program = this.programs[hash];
         if (program == null) {
-          let fragmentShader = compileShader(
+          const fragmentShader = compileShader(
             gl.FRAGMENT_SHADER,
             this.fragmentShaderSource,
             keywords
@@ -218,20 +235,22 @@ function SplashCursor({
     }
 
     function createProgram(vertexShader, fragmentShader) {
-      let program = gl.createProgram();
+      const program = gl.createProgram();
       gl.attachShader(program, vertexShader);
       gl.attachShader(program, fragmentShader);
       gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
         console.trace(gl.getProgramInfoLog(program));
+      }
+      createdPrograms.push(program);
       return program;
     }
 
     function getUniforms(program) {
-      let uniforms = [];
-      let uniformCount = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+      const uniforms = [];
+      const uniformCount = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
       for (let i = 0; i < uniformCount; i++) {
-        let uniformName = gl.getActiveUniform(program, i).name;
+        const uniformName = gl.getActiveUniform(program, i).name;
         uniforms[uniformName] = gl.getUniformLocation(program, uniformName);
       }
       return uniforms;
@@ -242,8 +261,10 @@ function SplashCursor({
       const shader = gl.createShader(type);
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
         console.trace(gl.getShaderInfoLog(shader));
+      }
+      createdShaders.push(shader);
       return shader;
     }
 
@@ -317,15 +338,8 @@ function SplashCursor({
       varying vec2 vT;
       varying vec2 vB;
       uniform sampler2D uTexture;
-      uniform sampler2D uDithering;
-      uniform vec2 ditherScale;
       uniform vec2 texelSize;
       uniform float isOverButton;
-
-      vec3 linearToGamma (vec3 color) {
-          color = max(color, vec3(0));
-          return max(1.055 * pow(color, vec3(0.416666667)) - 0.055, vec3(0));
-      }
 
       void main () {
           vec3 c = texture2D(uTexture, vUv).rgb;
@@ -346,7 +360,6 @@ function SplashCursor({
           #endif
 
           float a = max(c.r, max(c.g, c.b));
-          // Reduce alpha when over a button to make it more transparent
           a = isOverButton > 0.5 ? a * 0.3 : a;
           gl_FragColor = vec4(c, a);
       }
@@ -368,7 +381,6 @@ function SplashCursor({
         void main () {
             vec2 p = vUv - point.xy;
             p.x *= aspectRatio;
-            // Reduce splat intensity when over a button
             vec3 splat = exp(-dot(p, p) / radius) * color * (isOverButton > 0.5 ? 0.3 : 1.0);
             vec3 base = texture2D(uTarget, vUv).xyz;
             gl_FragColor = vec4(base + splat, 1.0);
@@ -523,7 +535,6 @@ function SplashCursor({
             float R = texture2D(uPressure, vR).x;
             float T = texture2D(uPressure, vT).x;
             float B = texture2D(uPressure, vB).x;
-            float C = texture2D(uPressure, vUv).x;
             float divergence = texture2D(uDivergence, vUv).x;
             float pressure = (L + R + B + T - divergence) * 0.25;
             gl_FragColor = vec4(pressure, 0.0, 0.0, 1.0);
@@ -557,13 +568,17 @@ function SplashCursor({
     );
 
     const blit = (() => {
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      const vertexBuf = gl.createBuffer();
+      createdBuffers.push(vertexBuf);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuf);
       gl.bufferData(
         gl.ARRAY_BUFFER,
         new Float32Array([-1, -1, -1, 1, 1, 1, 1, -1]),
         gl.STATIC_DRAW
       );
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+      const indexBuf = gl.createBuffer();
+      createdBuffers.push(indexBuf);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuf);
       gl.bufferData(
         gl.ELEMENT_ARRAY_BUFFER,
         new Uint16Array([0, 1, 2, 0, 2, 3]),
@@ -580,7 +595,7 @@ function SplashCursor({
           gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
         }
         if (clear) {
-          gl.clearColor(0.0, 0.0, 0.0, 0.0); // Clear to fully transparent
+          gl.clearColor(0.0, 0.0, 0.0, 0.0);
           gl.clear(gl.COLOR_BUFFER_BIT);
         }
         gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
@@ -601,8 +616,8 @@ function SplashCursor({
     const displayMaterial = new Material(baseVertexShader, displayShaderSource);
 
     function initFramebuffers() {
-      let simRes = getResolution(config.SIM_RESOLUTION);
-      let dyeRes = getResolution(config.DYE_RESOLUTION);
+      const simRes = getResolution(config.SIM_RESOLUTION);
+      const dyeRes = getResolution(config.DYE_RESOLUTION);
       const texType = ext.halfFloatTexType;
       const rgba = ext.formatRGBA;
       const rg = ext.formatRG;
@@ -610,75 +625,27 @@ function SplashCursor({
       const filtering = ext.supportLinearFiltering ? gl.LINEAR : gl.NEAREST;
       gl.disable(gl.BLEND);
 
-      if (!dye)
-        dye = createDoubleFBO(
-          dyeRes.width,
-          dyeRes.height,
-          rgba.internalFormat,
-          rgba.format,
-          texType,
-          filtering
-        );
-      else
-        dye = resizeDoubleFBO(
-          dye,
-          dyeRes.width,
-          dyeRes.height,
-          rgba.internalFormat,
-          rgba.format,
-          texType,
-          filtering
-        );
+      if (!dye) {
+        dye = createDoubleFBO(dyeRes.width, dyeRes.height, rgba.internalFormat, rgba.format, texType, filtering);
+      } else {
+        dye = resizeDoubleFBO(dye, dyeRes.width, dyeRes.height, rgba.internalFormat, rgba.format, texType, filtering);
+      }
 
-      if (!velocity)
-        velocity = createDoubleFBO(
-          simRes.width,
-          simRes.height,
-          rg.internalFormat,
-          rg.format,
-          texType,
-          filtering
-        );
-      else
-        velocity = resizeDoubleFBO(
-          velocity,
-          simRes.width,
-          simRes.height,
-          rg.internalFormat,
-          rg.format,
-          texType,
-          filtering
-        );
+      if (!velocity) {
+        velocity = createDoubleFBO(simRes.width, simRes.height, rg.internalFormat, rg.format, texType, filtering);
+      } else {
+        velocity = resizeDoubleFBO(velocity, simRes.width, simRes.height, rg.internalFormat, rg.format, texType, filtering);
+      }
 
-      divergence = createFBO(
-        simRes.width,
-        simRes.height,
-        r.internalFormat,
-        r.format,
-        texType,
-        gl.NEAREST
-      );
-      curl = createFBO(
-        simRes.width,
-        simRes.height,
-        r.internalFormat,
-        r.format,
-        texType,
-        gl.NEAREST
-      );
-      pressure = createDoubleFBO(
-        simRes.width,
-        simRes.height,
-        r.internalFormat,
-        r.format,
-        texType,
-        gl.NEAREST
-      );
+      divergence = createFBO(simRes.width, simRes.height, r.internalFormat, r.format, texType, gl.NEAREST);
+      curl = createFBO(simRes.width, simRes.height, r.internalFormat, r.format, texType, gl.NEAREST);
+      pressure = createDoubleFBO(simRes.width, simRes.height, r.internalFormat, r.format, texType, gl.NEAREST);
     }
 
     function createFBO(w, h, internalFormat, format, type, param) {
       gl.activeTexture(gl.TEXTURE0);
-      let texture = gl.createTexture();
+      const texture = gl.createTexture();
+      createdTextures.push(texture);
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, param);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, param);
@@ -686,27 +653,20 @@ function SplashCursor({
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, w, h, 0, format, type, null);
 
-      let fbo = gl.createFramebuffer();
+      const fbo = gl.createFramebuffer();
+      createdFramebuffers.push(fbo);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-      gl.framebufferTexture2D(
-        gl.FRAMEBUFFER,
-        gl.COLOR_ATTACHMENT0,
-        gl.TEXTURE_2D,
-        texture,
-        0
-      );
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
       gl.viewport(0, 0, w, h);
       gl.clear(gl.COLOR_BUFFER_BIT);
 
-      let texelSizeX = 1.0 / w;
-      let texelSizeY = 1.0 / h;
       return {
         texture,
         fbo,
         width: w,
         height: h,
-        texelSizeX,
-        texelSizeY,
+        texelSizeX: 1.0 / w,
+        texelSizeY: 1.0 / h,
         attach(id) {
           gl.activeTexture(gl.TEXTURE0 + id);
           gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -723,20 +683,12 @@ function SplashCursor({
         height: h,
         texelSizeX: fbo1.texelSizeX,
         texelSizeY: fbo1.texelSizeY,
-        get read() {
-          return fbo1;
-        },
-        set read(value) {
-          fbo1 = value;
-        },
-        get write() {
-          return fbo2;
-        },
-        set write(value) {
-          fbo2 = value;
-        },
+        get read() { return fbo1; },
+        set read(value) { fbo1 = value; },
+        get write() { return fbo2; },
+        set write(value) { fbo2 = value; },
         swap() {
-          let temp = fbo1;
+          const temp = fbo1;
           fbo1 = fbo2;
           fbo2 = temp;
         },
@@ -744,7 +696,7 @@ function SplashCursor({
     }
 
     function resizeFBO(target, w, h, internalFormat, format, type, param) {
-      let newFBO = createFBO(w, h, internalFormat, format, type, param);
+      const newFBO = createFBO(w, h, internalFormat, format, type, param);
       copyProgram.bind();
       gl.uniform1i(copyProgram.uniforms.uTexture, target.attach(0));
       blit(newFBO);
@@ -753,15 +705,7 @@ function SplashCursor({
 
     function resizeDoubleFBO(target, w, h, internalFormat, format, type, param) {
       if (target.width === w && target.height === h) return target;
-      target.read = resizeFBO(
-        target.read,
-        w,
-        h,
-        internalFormat,
-        format,
-        type,
-        param
-      );
+      target.read = resizeFBO(target.read, w, h, internalFormat, format, type, param);
       target.write = createFBO(w, h, internalFormat, format, type, param);
       target.width = w;
       target.height = h;
@@ -771,56 +715,88 @@ function SplashCursor({
     }
 
     function updateKeywords() {
-      let displayKeywords = [];
+      const displayKeywords = [];
       if (config.SHADING) displayKeywords.push('SHADING');
       displayMaterial.setKeywords(displayKeywords);
     }
 
+    resizeCanvas();
     updateKeywords();
     initFramebuffers();
-    let lastUpdateTime = Date.now();
+    let lastUpdateTime = performance.now();
     let colorUpdateTimer = 0.0;
 
-    function updateFrame() {
-      const dt = calcDeltaTime();
+    function clearFluidBuffers() {
+      gl.disable(gl.BLEND);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.clearColor(0.0, 0.0, 0.0, 0.0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      clearProgram.bind();
+      gl.uniform1f(clearProgram.uniforms.value, 0.0);
+      gl.uniform1i(clearProgram.uniforms.uTexture, dye.read.attach(0));
+      blit(dye.write);
+      dye.swap();
+      gl.uniform1i(clearProgram.uniforms.uTexture, velocity.read.attach(0));
+      blit(velocity.write);
+      velocity.swap();
+      isFaded.current = true;
+    }
+
+    function startLoop() {
+      if (!isMounted || isAnimating || document.hidden) return;
+      isAnimating = true;
+      lastUpdateTime = performance.now();
+      animationFrameId = requestAnimationFrame(updateFrame);
+    }
+
+    function stopLoop() {
+      isAnimating = false;
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+    }
+
+    function updateFrame(now) {
+      if (!isMounted || document.hidden) {
+        isAnimating = false;
+        animationFrameId = null;
+        return;
+      }
+
+      // Throttle to ~60fps on 120Hz+ displays to keep GPU cool
+      if (now - lastFrameRenderTime < minFrameInterval) {
+        animationFrameId = requestAnimationFrame(updateFrame);
+        return;
+      }
+      lastFrameRenderTime = now;
+
+      const dt = calcDeltaTime(now);
       if (resizeCanvas()) initFramebuffers();
 
-      // Check if there has been recent interaction
-      const now = Date.now();
       const timeSinceInteraction = now - lastInteractionTime.current;
-      const fadeOutTime = 500; // Decreased to 0.5 seconds for shorter visibility
+      const fadeOutTime = 500;
 
       if (timeSinceInteraction > fadeOutTime && !isInteracting) {
         if (!isFaded.current) {
-          // Clear the canvas to make it fully transparent
-          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-          gl.clearColor(0.0, 0.0, 0.0, 0.0);
-          gl.clear(gl.COLOR_BUFFER_BIT);
-          // Clear dye and velocity buffers
-          clearProgram.bind();
-          gl.uniform1f(clearProgram.uniforms.value, 0.0);
-          gl.uniform1i(clearProgram.uniforms.uTexture, dye.read.attach(0));
-          blit(dye.write);
-          dye.swap();
-          gl.uniform1i(clearProgram.uniforms.uTexture, velocity.read.attach(0));
-          blit(velocity.write);
-          velocity.swap();
-          isFaded.current = true;
+          clearFluidBuffers();
         }
-        // Else do nothing to avoid unnecessary computations
-      } else {
-        isFaded.current = false;
-        updateColors(dt);
-        applyInputs();
-        step(dt);
-        render(null);
+        // Sleep the rAF loop completely when idle so 0% GPU/CPU is used
+        isAnimating = false;
+        animationFrameId = null;
+        return;
       }
 
-      requestAnimationFrame(updateFrame);
+      isFaded.current = false;
+      updateColors(dt);
+      applyInputs();
+      step(dt);
+      render(null);
+
+      animationFrameId = requestAnimationFrame(updateFrame);
     }
 
-    function calcDeltaTime() {
-      let now = Date.now();
+    function calcDeltaTime(now) {
       let dt = (now - lastUpdateTime) / 1000;
       dt = Math.min(dt, 0.016666);
       lastUpdateTime = now;
@@ -828,9 +804,9 @@ function SplashCursor({
     }
 
     function resizeCanvas() {
-      let width = scaleByPixelRatio(canvas.clientWidth);
-      let height = scaleByPixelRatio(canvas.clientHeight);
-      if (canvas.width !== width || canvas.height !== height) {
+      const width = scaleByPixelRatio(canvas.clientWidth);
+      const height = scaleByPixelRatio(canvas.clientHeight);
+      if (width > 0 && height > 0 && (canvas.width !== width || canvas.height !== height)) {
         canvas.width = width;
         canvas.height = height;
         return true;
@@ -860,20 +836,12 @@ function SplashCursor({
     function step(dt) {
       gl.disable(gl.BLEND);
       curlProgram.bind();
-      gl.uniform2f(
-        curlProgram.uniforms.texelSize,
-        velocity.texelSizeX,
-        velocity.texelSizeY
-      );
+      gl.uniform2f(curlProgram.uniforms.texelSize, velocity.texelSizeX, velocity.texelSizeY);
       gl.uniform1i(curlProgram.uniforms.uVelocity, velocity.read.attach(0));
       blit(curl);
 
       vorticityProgram.bind();
-      gl.uniform2f(
-        vorticityProgram.uniforms.texelSize,
-        velocity.texelSizeX,
-        velocity.texelSizeY
-      );
+      gl.uniform2f(vorticityProgram.uniforms.texelSize, velocity.texelSizeX, velocity.texelSizeY);
       gl.uniform1i(vorticityProgram.uniforms.uVelocity, velocity.read.attach(0));
       gl.uniform1i(vorticityProgram.uniforms.uCurl, curl.attach(1));
       gl.uniform1f(vorticityProgram.uniforms.curl, config.CURL);
@@ -882,11 +850,7 @@ function SplashCursor({
       velocity.swap();
 
       divergenceProgram.bind();
-      gl.uniform2f(
-        divergenceProgram.uniforms.texelSize,
-        velocity.texelSizeX,
-        velocity.texelSizeY
-      );
+      gl.uniform2f(divergenceProgram.uniforms.texelSize, velocity.texelSizeX, velocity.texelSizeY);
       gl.uniform1i(divergenceProgram.uniforms.uVelocity, velocity.read.attach(0));
       blit(divergence);
 
@@ -897,11 +861,7 @@ function SplashCursor({
       pressure.swap();
 
       pressureProgram.bind();
-      gl.uniform2f(
-        pressureProgram.uniforms.texelSize,
-        velocity.texelSizeX,
-        velocity.texelSizeY
-      );
+      gl.uniform2f(pressureProgram.uniforms.texelSize, velocity.texelSizeX, velocity.texelSizeY);
       gl.uniform1i(pressureProgram.uniforms.uDivergence, divergence.attach(0));
       for (let i = 0; i < config.PRESSURE_ITERATIONS; i++) {
         gl.uniform1i(pressureProgram.uniforms.uPressure, pressure.read.attach(1));
@@ -910,57 +870,31 @@ function SplashCursor({
       }
 
       gradienSubtractProgram.bind();
-      gl.uniform2f(
-        gradienSubtractProgram.uniforms.texelSize,
-        velocity.texelSizeX,
-        velocity.texelSizeY
-      );
-      gl.uniform1i(
-        gradienSubtractProgram.uniforms.uPressure,
-        pressure.read.attach(0)
-      );
-      gl.uniform1i(
-        gradienSubtractProgram.uniforms.uVelocity,
-        velocity.read.attach(1)
-      );
+      gl.uniform2f(gradienSubtractProgram.uniforms.texelSize, velocity.texelSizeX, velocity.texelSizeY);
+      gl.uniform1i(gradienSubtractProgram.uniforms.uPressure, pressure.read.attach(0));
+      gl.uniform1i(gradienSubtractProgram.uniforms.uVelocity, velocity.read.attach(1));
       blit(velocity.write);
       velocity.swap();
 
       advectionProgram.bind();
-      gl.uniform2f(
-        advectionProgram.uniforms.texelSize,
-        velocity.texelSizeX,
-        velocity.texelSizeY
-      );
-      if (!ext.supportLinearFiltering)
-        gl.uniform2f(
-          advectionProgram.uniforms.dyeTexelSize,
-          velocity.texelSizeX,
-          velocity.texelSizeY
-        );
-      let velocityId = velocity.read.attach(0);
+      gl.uniform2f(advectionProgram.uniforms.texelSize, velocity.texelSizeX, velocity.texelSizeY);
+      if (!ext.supportLinearFiltering) {
+        gl.uniform2f(advectionProgram.uniforms.dyeTexelSize, velocity.texelSizeX, velocity.texelSizeY);
+      }
+      const velocityId = velocity.read.attach(0);
       gl.uniform1i(advectionProgram.uniforms.uVelocity, velocityId);
       gl.uniform1i(advectionProgram.uniforms.uSource, velocityId);
       gl.uniform1f(advectionProgram.uniforms.dt, dt);
-      gl.uniform1f(
-        advectionProgram.uniforms.dissipation,
-        config.VELOCITY_DISSIPATION
-      );
+      gl.uniform1f(advectionProgram.uniforms.dissipation, config.VELOCITY_DISSIPATION);
       blit(velocity.write);
       velocity.swap();
 
-      if (!ext.supportLinearFiltering)
-        gl.uniform2f(
-          advectionProgram.uniforms.dyeTexelSize,
-          dye.texelSizeX,
-          dye.texelSizeY
-        );
+      if (!ext.supportLinearFiltering) {
+        gl.uniform2f(advectionProgram.uniforms.dyeTexelSize, dye.texelSizeX, dye.texelSizeY);
+      }
       gl.uniform1i(advectionProgram.uniforms.uVelocity, velocity.read.attach(0));
       gl.uniform1i(advectionProgram.uniforms.uSource, dye.read.attach(1));
-      gl.uniform1f(
-        advectionProgram.uniforms.dissipation,
-        config.DENSITY_DISSIPATION
-      );
+      gl.uniform1f(advectionProgram.uniforms.dissipation, config.DENSITY_DISSIPATION);
       blit(dye.write);
       dye.swap();
     }
@@ -972,19 +906,20 @@ function SplashCursor({
     }
 
     function drawDisplay(target) {
-      let width = target == null ? gl.drawingBufferWidth : target.width;
-      let height = target == null ? gl.drawingBufferHeight : target.height;
+      const width = target == null ? gl.drawingBufferWidth : target.width;
+      const height = target == null ? gl.drawingBufferHeight : target.height;
       displayMaterial.bind();
-      if (config.SHADING)
+      if (config.SHADING) {
         gl.uniform2f(displayMaterial.uniforms.texelSize, 1.0 / width, 1.0 / height);
+      }
       gl.uniform1i(displayMaterial.uniforms.uTexture, dye.read.attach(0));
       gl.uniform1f(displayMaterial.uniforms.isOverButton, isOverButton.current ? 1.0 : 0.0);
       blit(target);
     }
 
     function splatPointer(pointer) {
-      let dx = pointer.deltaX * config.SPLAT_FORCE;
-      let dy = pointer.deltaY * config.SPLAT_FORCE;
+      const dx = pointer.deltaX * config.SPLAT_FORCE;
+      const dy = pointer.deltaY * config.SPLAT_FORCE;
       splat(pointer.texcoordX, pointer.texcoordY, dx, dy, pointer.color);
     }
 
@@ -993,18 +928,15 @@ function SplashCursor({
       color.r *= 10.0;
       color.g *= 10.0;
       color.b *= 10.0;
-      let dx = 10 * (Math.random() - 0.5);
-      let dy = 30 * (Math.random() - 0.5);
+      const dx = 10 * (Math.random() - 0.5);
+      const dy = 30 * (Math.random() - 0.5);
       splat(pointer.texcoordX, pointer.texcoordY, dx, dy, color);
     }
 
     function splat(x, y, dx, dy, color) {
       splatProgram.bind();
       gl.uniform1i(splatProgram.uniforms.uTarget, velocity.read.attach(0));
-      gl.uniform1f(
-        splatProgram.uniforms.aspectRatio,
-        canvas.width / canvas.height
-      );
+      gl.uniform1f(splatProgram.uniforms.aspectRatio, canvas.width / canvas.height);
       gl.uniform2f(splatProgram.uniforms.point, x, y);
       gl.uniform3f(splatProgram.uniforms.color, dx, dy, 0.0);
       gl.uniform1f(splatProgram.uniforms.radius, correctRadius(config.SPLAT_RADIUS / 50.0));
@@ -1019,7 +951,7 @@ function SplashCursor({
     }
 
     function correctRadius(radius) {
-      let aspectRatio = canvas.width / canvas.height;
+      const aspectRatio = canvas.width / canvas.height;
       if (aspectRatio > 1) radius *= aspectRatio;
       return radius;
     }
@@ -1036,7 +968,7 @@ function SplashCursor({
       pointer.deltaY = 0;
       pointer.color = generateColor();
       isInteracting = true;
-      lastInteractionTime.current = Date.now();
+      lastInteractionTime.current = performance.now();
     }
 
     function updatePointerMoveData(pointer, posX, posY, color) {
@@ -1048,76 +980,30 @@ function SplashCursor({
       pointer.deltaY = correctDeltaY(pointer.texcoordY - pointer.prevTexcoordY);
       pointer.moved = Math.abs(pointer.deltaX) > 0 || Math.abs(pointer.deltaY) > 0;
       pointer.color = color;
-      isInteracting = true;
-      lastInteractionTime.current = Date.now();
+      lastInteractionTime.current = performance.now();
     }
 
     function updatePointerUpData(pointer) {
       pointer.down = false;
       isInteracting = false;
-      lastInteractionTime.current = Date.now();
+      lastInteractionTime.current = performance.now();
     }
 
     function correctDeltaX(delta) {
-      let aspectRatio = canvas.width / canvas.height;
+      const aspectRatio = canvas.width / canvas.height;
       if (aspectRatio < 1) delta *= aspectRatio;
       return delta;
     }
 
     function correctDeltaY(delta) {
-      let aspectRatio = canvas.width / canvas.height;
+      const aspectRatio = canvas.width / canvas.height;
       if (aspectRatio > 1) delta /= aspectRatio;
       return delta;
     }
 
     function generateColor() {
-      // Generate shades of grey (including black)
-      const shade = Math.random() * 0.5; // Range from 0 (black) to 0.5 (grey)
+      const shade = Math.random() * 0.5;
       return { r: shade, g: shade, b: shade };
-    }
-
-    function HSVtoRGB(h, s, v) {
-      let r, g, b, i, f, p, q, t;
-      i = Math.floor(h * 6);
-      f = h * 6 - i;
-      p = v * (1 - s);
-      q = v * (1 - f * s);
-      t = v * (1 - (1 - f) * s);
-      switch (i % 6) {
-        case 0:
-          r = v;
-          g = t;
-          b = p;
-          break;
-        case 1:
-          r = q;
-          g = v;
-          b = p;
-          break;
-        case 2:
-          r = p;
-          g = v;
-          b = t;
-          break;
-        case 3:
-          r = p;
-          g = q;
-          b = v;
-          break;
-        case 4:
-          r = t;
-          g = p;
-          b = v;
-          break;
-        case 5:
-          r = v;
-          g = p;
-          b = q;
-          break;
-        default:
-          break;
-      }
-      return { r, g, b };
     }
 
     function wrap(value, min, max) {
@@ -1127,17 +1013,18 @@ function SplashCursor({
     }
 
     function getResolution(resolution) {
-      let aspectRatio = gl.drawingBufferWidth / gl.drawingBufferHeight;
+      let aspectRatio = gl.drawingBufferWidth / Math.max(gl.drawingBufferHeight, 1);
       if (aspectRatio < 1) aspectRatio = 1.0 / aspectRatio;
       const min = Math.round(resolution);
       const max = Math.round(resolution * aspectRatio);
-      if (gl.drawingBufferWidth > gl.drawingBufferHeight)
+      if (gl.drawingBufferWidth > gl.drawingBufferHeight) {
         return { width: max, height: min };
-      else return { width: min, height: max };
+      }
+      return { width: min, height: max };
     }
 
     function scaleByPixelRatio(input) {
-      const pixelRatio = window.devicePixelRatio || 1;
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
       return Math.floor(input * pixelRatio);
     }
 
@@ -1151,93 +1038,115 @@ function SplashCursor({
       return hash;
     }
 
-    // Function to check if the cursor is over a button
-    function checkIfOverButton(clientX, clientY) {
-      const element = document.elementFromPoint(clientX, clientY);
-      isOverButton.current =
-        element &&
-        (element.tagName.toLowerCase() === 'button' ||
-          element.tagName.toLowerCase() === 'a' ||
-          element.classList.contains('btn') ||
-          element.getAttribute('role') === 'button');
+    // Avoid synchronous document.elementFromPoint() layout hit-test on every move
+    let lastCheckedTarget = null;
+    function checkIfOverButton(target) {
+      if (target === lastCheckedTarget) return;
+      lastCheckedTarget = target;
+      if (!(target instanceof Element)) {
+        isOverButton.current = false;
+        return;
+      }
+      isOverButton.current = Boolean(
+        target.closest('button, a, .btn, [role="button"]')
+      );
     }
 
-    window.addEventListener('mousedown', (e) => {
-      let pointer = pointers[0];
-      let posX = scaleByPixelRatio(e.clientX);
-      let posY = scaleByPixelRatio(e.clientY);
-      checkIfOverButton(e.clientX, e.clientY);
+    const onMouseDown = (e) => {
+      const pointer = pointers[0];
+      const posX = scaleByPixelRatio(e.clientX);
+      const posY = scaleByPixelRatio(e.clientY);
+      checkIfOverButton(e.target);
       updatePointerDownData(pointer, -1, posX, posY);
       clickSplat(pointer);
-    });
+      startLoop();
+    };
 
-    document.body.addEventListener('mousemove', function handleFirstMouseMove(e) {
-      let pointer = pointers[0];
-      let posX = scaleByPixelRatio(e.clientX);
-      let posY = scaleByPixelRatio(e.clientY);
-      let color = generateColor();
-      checkIfOverButton(e.clientX, e.clientY);
-      updatePointerMoveData(pointer, posX, posY, color);
-      document.body.removeEventListener('mousemove', handleFirstMouseMove);
-    });
+    const onMouseUp = () => {
+      updatePointerUpData(pointers[0]);
+    };
 
-    window.addEventListener('mousemove', (e) => {
-      let pointer = pointers[0];
-      let posX = scaleByPixelRatio(e.clientX);
-      let posY = scaleByPixelRatio(e.clientY);
-      let color = pointer.color;
-      checkIfOverButton(e.clientX, e.clientY);
-      updatePointerMoveData(pointer, posX, posY, color);
-    });
+    let hasFirstMove = false;
+    const onMouseMove = (e) => {
+      const pointer = pointers[0];
+      const posX = scaleByPixelRatio(e.clientX);
+      const posY = scaleByPixelRatio(e.clientY);
+      if (!hasFirstMove) {
+        hasFirstMove = true;
+        pointer.color = generateColor();
+        pointer.texcoordX = posX / canvas.width;
+        pointer.texcoordY = 1.0 - posY / canvas.height;
+      }
+      checkIfOverButton(e.target);
+      updatePointerMoveData(pointer, posX, posY, pointer.color);
+      startLoop();
+    };
 
-    document.body.addEventListener('touchstart', function handleFirstTouchStart(e) {
+    const onTouchStart = (e) => {
       const touches = e.targetTouches;
-      let pointer = pointers[0];
+      const pointer = pointers[0];
       for (let i = 0; i < touches.length; i++) {
-        let posX = scaleByPixelRatio(touches[i].clientX);
-        let posY = scaleByPixelRatio(touches[i].clientY);
-        checkIfOverButton(touches[i].clientX, touches[i].clientY);
+        const posX = scaleByPixelRatio(touches[i].clientX);
+        const posY = scaleByPixelRatio(touches[i].clientY);
+        checkIfOverButton(touches[i].target);
         updatePointerDownData(pointer, touches[i].identifier, posX, posY);
       }
-      document.body.removeEventListener('touchstart', handleFirstTouchStart);
-    });
+      startLoop();
+    };
 
-    window.addEventListener('touchstart', (e) => {
+    const onTouchMove = (e) => {
       const touches = e.targetTouches;
-      let pointer = pointers[0];
+      const pointer = pointers[0];
       for (let i = 0; i < touches.length; i++) {
-        let posX = scaleByPixelRatio(touches[i].clientX);
-        let posY = scaleByPixelRatio(touches[i].clientY);
-        checkIfOverButton(touches[i].clientX, touches[i].clientY);
-        updatePointerDownData(pointer, touches[i].identifier, posX, posY);
+        const posX = scaleByPixelRatio(touches[i].clientX);
+        const posY = scaleByPixelRatio(touches[i].clientY);
+        checkIfOverButton(touches[i].target);
+        updatePointerMoveData(pointer, posX, posY, pointer.color);
       }
-    });
+      startLoop();
+    };
 
-    window.addEventListener(
-      'touchmove',
-      (e) => {
-        const touches = e.targetTouches;
-        let pointer = pointers[0];
-        for (let i = 0; i < touches.length; i++) {
-          let posX = scaleByPixelRatio(touches[i].clientX);
-          let posY = scaleByPixelRatio(touches[i].clientY);
-          checkIfOverButton(touches[i].clientX, touches[i].clientY);
-          updatePointerMoveData(pointer, posX, posY, pointer.color);
-        }
-      },
-      false
-    );
-
-    window.addEventListener('touchend', (e) => {
+    const onTouchEnd = (e) => {
       const touches = e.changedTouches;
-      let pointer = pointers[0];
+      const pointer = pointers[0];
       for (let i = 0; i < touches.length; i++) {
         updatePointerUpData(pointer);
       }
-      isOverButton.current = false; // Reset when touch ends
-    });
+      isOverButton.current = false;
+    };
 
-    updateFrame();
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+        clearFluidBuffers();
+      }
+    };
+
+    window.addEventListener('mousedown', onMouseDown, { passive: true });
+    window.addEventListener('mouseup', onMouseUp, { passive: true });
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      isMounted = false;
+      stopLoop();
+      window.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+
+      createdTextures.forEach((tex) => gl.deleteTexture(tex));
+      createdFramebuffers.forEach((fbo) => gl.deleteFramebuffer(fbo));
+      createdBuffers.forEach((buf) => gl.deleteBuffer(buf));
+      createdPrograms.forEach((prog) => gl.deleteProgram(prog));
+      createdShaders.forEach((sh) => gl.deleteShader(sh));
+    };
   }, [
     SIM_RESOLUTION,
     DYE_RESOLUTION,
@@ -1259,13 +1168,14 @@ function SplashCursor({
     <div
       className="fixed top-0 left-0 z-50 pointer-events-none w-full h-full"
       style={{ cursor: "none", pointerEvents: "none" }}
+      aria-hidden="true"
     >
       <canvas
         ref={canvasRef}
         id="fluid"
         className="w-full h-full block"
         style={{ cursor: "none" }}
-      ></canvas>
+      />
     </div>
   );
 }

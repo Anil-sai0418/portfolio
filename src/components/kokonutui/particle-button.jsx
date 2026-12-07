@@ -10,7 +10,7 @@
  */
 
 import { MousePointerClick } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -64,9 +64,11 @@ export default function ParticleButton({
 
   const handleClick = async (e) => {
     setShowParticles(true);
+    if (onClick) onClick(e);
 
     setTimeout(() => {
       setShowParticles(false);
+      if (onSuccess) onSuccess();
     }, successDuration);
   };
 

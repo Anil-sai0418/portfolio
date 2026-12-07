@@ -13,4 +13,15 @@ export default defineConfig({
     },
     extensions: ['.js', '.jsx', '.json']
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom'],
+          'motion-vendor': ['framer-motion'],
+          'three-vendor': ['three'],
+        },
+      },
+    },
+  },
 })

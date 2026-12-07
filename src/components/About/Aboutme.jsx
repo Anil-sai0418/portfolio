@@ -4,11 +4,8 @@ import ScrollReveal from '../ui/ScrollReveal';
 
 const AboutMe = () => {
   return (
-    <div id="about" className="min-h-screen bg-transparent text-white selection:bg-white/10 flex items-center relative z-10">
-      {/* Background Noise/Texture */}
-      <div className="fixed inset-0 opacity-[0.03]   pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-8 md:px-12 py-16 md:py-24 relative z-10 w-full">
+    <section id="about" aria-labelledby="about-heading" className="min-h-screen bg-transparent text-white selection:bg-white/10 flex items-center relative z-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 md:px-12 py-16 md:py-24 relative z-10 w-full">
         {/* Header Section */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-5 items-center mb-10">
           <div>
@@ -22,9 +19,9 @@ const AboutMe = () => {
             </ScrollReveal>
 
             <ScrollReveal delay={0.3}>
-              <h1 className="text-6xl md:text-8xl font-black tracking-tighter mb-8 bg-gradient-to-b from-white to-white/40 bg-clip-text text-transparent italic pr-4 pb-2">
+              <h2 id="about-heading" className="text-6xl md:text-8xl font-black tracking-tighter mb-8 bg-gradient-to-b from-white to-white/40 bg-clip-text text-transparent italic pr-4 pb-2">
                 ANIL SAI <br />NUNNA
-              </h1>
+              </h2>
             </ScrollReveal>
 
             <ScrollReveal delay={0.4}>
@@ -46,7 +43,8 @@ const AboutMe = () => {
               <div className="relative w-full max-w-[500px] aspect-[3/2] rounded-3xl overflow-hidden bg-white/5 border border-white/10 shadow-2xl group">
                 <motion.img
                   src="/Anil_sai.png"
-                  alt="Anil Sai"
+                  alt="Anil Sai Nunna — Full Stack Developer portrait"
+                  decoding="async"
                   className="w-full h-full object-cover object-top"
                   whileHover={{ scale: 1.05 }}
                   transition={{ duration: 0.7, ease: [0.25, 0.1, 0.25, 1.0] }}
@@ -75,22 +73,22 @@ const AboutMe = () => {
             <div className="relative max-w-xl w-full">
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-500/40 to-transparent opacity-30 blur-sm rounded-xl" />
 
-              <div className="relative bg-[#0a0a0a]/80 backdrop-blur-xl border border-white/10 rounded-xl p-6 overflow-hidden">
+              <blockquote className="relative bg-[#0a0a0a]/80 backdrop-blur-xl border border-white/10 rounded-xl p-6 overflow-hidden">
                 <p className="text-2xl md:text-3xl text-white/90 leading-relaxed font-saint">
                   “Success begins with a single belief — that you are capable.
                   Trust yourself, take action, and watch possibilities turn into reality.”
                 </p>
 
-                <div className="mt-4 text-sm font-medium tracking-widest text-blue-400 uppercase opacity-80">
+                <footer className="mt-4 text-sm font-medium tracking-widest text-blue-400 uppercase opacity-80">
                   ~ Anil Sai
-                </div>
-              </div>
+                </footer>
+              </blockquote>
             </div>
           </ScrollReveal>
         </div>
 
-      </main>
-    </div>
+      </div>
+    </section>
   );
 };
 

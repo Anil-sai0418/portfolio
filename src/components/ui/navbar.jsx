@@ -48,6 +48,13 @@ export function NavbarDemo({ children }) {
           <NavbarLogo />
           <NavItems
             items={navItems}
+            onItemClick={(e) => {
+              const href = e.currentTarget.getAttribute("href");
+              if (href && href.startsWith("#")) {
+                e.preventDefault();
+                scrollToSection(href.substring(1));
+              }
+            }}
             className="[&>a]:px-5 [&>a]:py-2 [&>a]:rounded-full [&>a]:transition-all [&>a]:duration-300 [&>a]:border [&>a]:border-transparent [&>a:hover]:bg-white/10 [&>a:hover]:backdrop-blur-md [&>a:hover]:border-white/30 [&>a:hover]:shadow-[0_4px_20px_rgba(255,255,255,0.15)]"
           />
           <div className="flex items-center z-10 gap-4 font-bold">
